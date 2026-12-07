@@ -1,5 +1,7 @@
 ## Play locally
 
+[Play now](https://afiqanuwar.github.io/neon-snakes/)
+
 Neon Snakes is an offline-first browser game built with vanilla JavaScript and CSS. It has no runtime network dependencies: the game code, themes, and artwork load from the repository. Open the root `index.html` in a modern browser to play; it forwards to `src/index.html`. If your browser restricts local files, run the game with the development server:
 
 ```sh
