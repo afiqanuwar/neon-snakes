@@ -1,121 +1,50 @@
-# JavaScript Snake Game
+# Neon Snakes
 
-This is a DOM-based game of Snake that I wrote in JavaScript over a decade ago. It was made to have sort of a nostalgic feel to it.
+A beginner-friendly remix of the classic Snake game, styled like a neon arcade cabinet. Steer around the board, eat the glowing fruit, and try to beat your best score.
 
-## Play and Edit the Game Online!
+![Neon Snakes arcade game](https://img.shields.io/badge/game-Snake-63f4a1?style=for-the-badge)
+![Built with](https://img.shields.io/badge/built%20with-JavaScript%20%2B%20CSS-62eaff?style=for-the-badge)
 
-You can now play and edit the game live in codesandbox:
+## Play locally
 
-https://codesandbox.io/s/github/patorjk/JavaScript-Snake?file=/index.html
+The game has no runtime network dependencies. After downloading or cloning the project, open `index.html` in a modern browser to play offline. The root page opens the game in `src/index.html`; if your browser blocks local files, serve the folder locally instead.
 
-**2025: Looks like CSS inside the sandbox isn't working properly, in the game it works fine though**
+To run it with the development server, you’ll need [Node.js](https://nodejs.org/) and npm:
 
-On first load sometimes the game frame will not load correctly and you'll need to press the refresh icon above its display panel to get the game to show.
-
-Original game is located here:
-
-http://patorjk.com/games/snake
-
-## How to use
-
-The index.html file should give an idea of how to use this code. However, below you can see how to initialize it into any div within a webpage.
-
-    const mySnakeBoard = new SNAKE.Board( {
-                                            boardContainer: "game-area",
-                                            fullScreen: false,
-                                            width: 580,
-                                            height:400
-                                        });
-
-The comments within the source code are formatted a little strange because at the time I was playing around with YUI Doc which generates documentation from code. Kind of sucks that there's so much churn in the JavaScript world. However, I'm glad the rest of the code doesn't use any external libraries, as this game still works the same after over a decade.
-
-## Running
-
-Clone project, then at command line:
-
-```
-npx parcel src/index.html
+```sh
+npm install
+npm start
 ```
 
-Runs on http://localhost:1234
+Open the local address printed in the terminal. You can also publish the repository with GitHub Pages; its root `index.html` forwards visitors to the game. To create a production build:
 
-## AI Snake
-
-If you want to control the snake via an AI algorithm see the ai-init.js and ai-example files.
-
-Essentially all you have to do is run `params.startAIGame();` when initializing and pass in a `moveSnakeWithAI` method 
-which is run before the snake does each move. 
-
-```js
-  moveSnakeWithAI: ({
-                      grid,
-                      snakeHead,
-                      currentDirection,
-                      isFirstGameMove,
-                      setDirection,
-                    }) => {
-
-    /*
-    Direction:
-                0
-              3   1
-                2
-     */
-
-    // This is NOT a real hamiltonian cycle. It misses some values, I'm just including this here as an example of
-    // a look-up type table that you could do.
-    const hamiltonianCycleGrid = [
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0],
-      [0, 0, 2, 3, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 0],
-      [0, 0, 2, 0, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0],
-      [0, 0, 2, 0, 2, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0],
-      [0, 0, 3, 0, 3, 3, 3, 3, 0, 3, 0, 3, 0, 3, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    ];
-
-    const newDirection = hamiltonianCycleGrid[snakeHead.row][snakeHead.col];
-    setDirection(newDirection);
-  },
-  onInit: (params) => {
-      params.startAIGame(); // This start an AI game
-    },
+```sh
+npm run build
 ```
 
-## Contributors
+## How to play
 
-Thanks goes to these people: ([emoji key](https://allcontributors.org/docs/en/emoji-key))
+- Choose from three modes (**Easy**, **Normal**, or **Hard**) and three themes on the start screen.
+- Use the **arrow keys** or **WASD** to steer. On phones and tablets, use the on-screen arrows.
+- Press **Space** to pause.
+- Easy and Normal wrap at the edges; Hard has walls, three fruits, and one rival worm that chases fruit. When they collide, the longer snake pushes the shorter one back up to three spaces; equal lengths bounce apart. Biting your own tail is fatal in every mode.
+- Eat fruit to grow. Rival worms grow when they eat fruit too.
+- Your best score is saved in this browser.
+- If browser privacy settings block local storage, the game still works and keeps the best score in memory for the current page.
 
-<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
-<!-- prettier-ignore-start -->
-<!-- markdownlint-disable -->
-<table>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="14.28%"><a href="http://patorjk.com/"><img src="https://avatars.githubusercontent.com/u/521224?v=4?s=100" width="100px;" alt="patorjk"/><br /><sub><b>patorjk</b></sub></a><br /><a href="#code-patorjk" title="Code">💻</a> <a href="#doc-patorjk" title="Documentation">📖</a> <a href="#design-patorjk" title="Design">🎨</a> <a href="#bug-patorjk" title="Bug reports">🐛</a> <a href="#example-patorjk" title="Examples">💡</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/ultra17"><img src="https://avatars.githubusercontent.com/u/27869698?v=4?s=100" width="100px;" alt="ultra17"/><br /><sub><b>ultra17</b></sub></a><br /><a href="#code-ultra17" title="Code">💻</a> <a href="#doc-ultra17" title="Documentation">📖</a> <a href="#design-ultra17" title="Design">🎨</a> <a href="#bug-ultra17" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Rb64"><img src="https://avatars.githubusercontent.com/u/91498309?v=4?s=100" width="100px;" alt="Rb64"/><br /><sub><b>Rb64</b></sub></a><br /><a href="#code-Rb64" title="Code">💻</a> <a href="#bug-Rb64" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/legoman8304"><img src="https://avatars.githubusercontent.com/u/43346988?v=4?s=100" width="100px;" alt="Wyatt Nulton"/><br /><sub><b>Wyatt Nulton</b></sub></a><br /><a href="#code-legoman8304" title="Code">💻</a> <a href="#bug-legoman8304" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/ashishsiot"><img src="https://avatars.githubusercontent.com/u/63919950?v=4?s=100" width="100px;" alt="Ashish Bhoir"/><br /><sub><b>Ashish Bhoir</b></sub></a><br /><a href="#doc-ashishsiot" title="Documentation">📖</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="http://dginovker.github.io"><img src="https://avatars.githubusercontent.com/u/32943174?v=4?s=100" width="100px;" alt="Dan G"/><br /><sub><b>Dan G</b></sub></a><br /><a href="#code-dginovker" title="Code">💻</a> <a href="#bug-dginovker" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Megas4ever"><img src="https://avatars.githubusercontent.com/u/28103886?v=4?s=100" width="100px;" alt="Megas4ever"/><br /><sub><b>Megas4ever</b></sub></a><br /><a href="#code-Megas4ever" title="Code">💻</a> <a href="#design-Megas4ever" title="Design">🎨</a></td>
-    </tr>
-    <tr>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/mamamia5x"><img src="https://avatars.githubusercontent.com/u/57536929?v=4?s=100" width="100px;" alt="Bugs Bunny"/><br /><sub><b>Bugs Bunny</b></sub></a><br /><a href="#code-mamamia5x" title="Code">💻</a> <a href="#bug-mamamia5x" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://www.jamescote.ca"><img src="https://avatars.githubusercontent.com/u/3276350?v=4?s=100" width="100px;" alt="James Cote"/><br /><sub><b>James Cote</b></sub></a><br /><a href="#code-Coteh" title="Code">💻</a> <a href="#bug-Coteh" title="Bug reports">🐛</a> <a href="#doc-Coteh" title="Documentation">📖</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="http://yokesharun.github.io/"><img src="https://avatars.githubusercontent.com/u/12830078?v=4?s=100" width="100px;" alt="Arun Yokesh"/><br /><sub><b>Arun Yokesh</b></sub></a><br /><a href="#code-yokesharun" title="Code">💻</a> <a href="#design-yokesharun" title="Design">🎨</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/GregFrench"><img src="https://avatars.githubusercontent.com/u/17938510?v=4?s=100" width="100px;" alt="Greg French"/><br /><sub><b>Greg French</b></sub></a><br /><a href="#code-GregFrench" title="Code">💻</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/KT360"><img src="https://avatars.githubusercontent.com/u/31077743?v=4?s=100" width="100px;" alt="KT360"/><br /><sub><b>KT360</b></sub></a><br /><a href="#code-KT360" title="Code">💻</a> <a href="#design-KT360" title="Design">🎨</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://thusal06.github.io/"><img src="https://avatars.githubusercontent.com/u/66709891?v=4?s=100" width="100px;" alt="Thusal Ranawaka"/><br /><sub><b>Thusal Ranawaka</b></sub></a><br /><a href="#code-Thusal06" title="Code">💻</a> <a href="#design-Thusal06" title="Design">🎨</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Furtano"><img src="https://avatars.githubusercontent.com/u/4115133?v=4?s=100" width="100px;" alt="C. S."/><br /><sub><b>C. S.</b></sub></a><br /><a href="#code-Furtano" title="Code">💻</a> <a href="#design-Furtano" title="Design">🎨</a></td>
-    </tr>
-    <tr>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/akhill2606"><img src="https://avatars.githubusercontent.com/u/56164681?v=4?s=100" width="100px;" alt="Akhil Manohar"/><br /><sub><b>Akhil Manohar</b></sub></a><br /><a href="#code-akhill2606" title="Code">💻</a></td>
-    </tr>
-  </tbody>
-</table>
+## Beginner-friendly edits
 
-<!-- markdownlint-restore -->
-<!-- prettier-ignore-end -->
+- Change the arcade colors and board styling in `src/css/arcade-snake.css`.
+- The three themes are Neon Arcade, The Matrix, and Theme by afiqanuwar. Add a stylesheet and an entry to the `THEMES` list in `src/index.html` to make another.
+- Adjust the welcome instructions and default difficulty in `src/index.html` and `src/js/snake.js`.
+- The existing game logic is in `src/js/snake.js`; try small changes and test each one.
 
-<!-- ALL-CONTRIBUTORS-LIST:END -->
+## Credits and license
+
+This project is a customized learning remix of [Patrick Gillespie’s JavaScript Snake](https://github.com/patorjk/JavaScript-Snake), originally created by Patrick Gillespie with contributions from the upstream project’s contributors. The original MIT license is kept in [`LICENSE`](./LICENSE); retain it and its copyright notice when redistributing this project.
+
+The DOS UI styles are based on [TuiCss](https://github.com/vinibiavatti1/TuiCss), whose MIT license is included at `src/css/tuicss/LICENSE.md`. Existing theme files and game assets retain their upstream credits and notices.
+
+The pixel-art direction takes general inspiration from [eBoy’s detailed pixel worlds](https://www.eboy.com/) and [Derek Yu’s compact game sprites](https://www.derekyu.com/). The snake and fruit sprites are original CSS pixel art; no artwork is copied.
+
+The Matrix theme’s potion collectible is from [tstamborski/pixelart-icons](https://github.com/tstamborski/pixelart-icons), released under CC0 1.0. It is included locally at `src/css/images/matrix-potion32.png`, so the game does not need a network connection to load it.

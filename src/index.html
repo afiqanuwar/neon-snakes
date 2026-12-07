@@ -13,18 +13,16 @@
   -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>JavaScript Snake</title>
-  <link
-    rel="preload"
-    href="css/tuicss/fonts/perfect-dos-vga-437.woff2"
-    as="font"
-    type="font/woff2"
-    crossorigin
+  <meta
+    name="description"
+    content="A neon arcade take on the classic Snake game. Play with arrow keys or WASD."
   />
+  <meta name="theme-color" content="#070b16" />
+  <title>Neon Snakes — Snake Game</title>
   <link rel="stylesheet" type="text/css" href="css/tuicss/tuicss.min.css" />
   <link rel="stylesheet" type="text/css" href="css/common-snake.css" />
   <link rel="stylesheet" type="text/css" href="css/dos-snake.css" />
-  <link rel="stylesheet" id="style" type="text/css" href="css/main-snake.css" />
+  <link rel="stylesheet" id="style" type="text/css" href="css/arcade-snake.css" />
   <link rel="shortcut icon" href="css/images/favicon.png" />
   <style>
     body {
@@ -74,20 +72,9 @@
     // To add a theme, add its stylesheet to src/css and push an entry here.
     // The dropdown is built from this array. "selected" marks the default theme.
     const THEMES = [
-      { label: "Light Theme by yokesharun", url: "css/light-snake.css" },
-      { label: "Main Theme by patorjk", url: "css/main-snake.css", selected: true },
-      { label: "Dark Theme by KenyStev", url: "css/dark-snake.css" },
-      { label: "Green Theme by CoffeeCatDE", url: "css/green-snake.css" },
-      { label: "Matrix Theme by Geahad Haymor", url: "css/matrix-snake.css" },
-      { label: "Theme by Senura Ratnayake", url: "css/Senura-snake.css" },
-      { label: "Snake Head Theme by Rb64", url: "css/head-snake.css" },
-      { label: "Black and purple Theme by LucassSantoss", url: "css/black-snake.css" },
-      { label: "Neon Theme by Daisy21000", url: "css/neon-snake.css" },
-      { label: "Clean Theme by CrashoutKing123", url: "css/clean-snake.css" },
-      { label: "Original Theme by DylanLCrocker", url: "css/blue-snake.css" },
-      { label: "Golden Theme By JosephVoboril29", url: "css/golden-snake.css" },
-      { label: "Cotton Candy Theme by KiwiNguyen29", url: "css/cotton-candy-snake.css" },
-      { label: "OG Theme by NevanJohnson", url: "css/og-snake.css" },
+      { label: "Neon Arcade", url: "css/arcade-snake.css", selected: true },
+      { label: "The Matrix", url: "css/matrix-arcade.css" },
+      { label: "Theme by afiqanuwar", url: "css/afiqanuwar-snake.css" },
     ];
 
     function getTheme() {
@@ -140,11 +127,9 @@
       <div class="snake-control-row">
         <label for="selectMode">Mode:</label>
         <select id="selectMode" class="tui-input">
-          <option value="100">Easy</option>
-          <option value="75" selected>Medium</option>
-          <option value="50">Hard</option>
-          <option value="25">Impossible</option>
-          <option value="110">Rush</option>
+          <option value="100" data-wrap="true" selected>Easy</option>
+          <option value="75" data-wrap="true">Normal</option>
+          <option value="50" data-fruits="3" data-enemies="1">Hard</option>
         </select>
       </div>
       <div class="snake-control-buttons">

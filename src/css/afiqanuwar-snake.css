@@ -1,0 +1,172 @@
+@import url("./arcade-snake.css");
+
+:root {
+  --arcade-bg: #0c1020;
+  --arcade-panel: #191a32;
+  --arcade-grid: rgba(165, 153, 255, 0.14);
+  --arcade-text: #f0efff;
+  --arcade-muted: #b4b1d1;
+  --arcade-cyan: #b5a5ff;
+  --arcade-green: #67e8c1;
+  --arcade-pink: #ff9d83;
+}
+
+html {
+  font-family: "DOS", "Lucida Console", monospace;
+  letter-spacing: 0.025em;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(104, 76, 182, 0.22), transparent 58%),
+    var(--arcade-bg);
+}
+
+.snake-playing-field {
+  border-color: #514783;
+  border-radius: 0;
+  background-color: #111023;
+  background-image:
+    linear-gradient(rgba(165, 153, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 153, 255, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+  box-shadow:
+    0 0 0 4px #090b18,
+    8px 8px 0 rgba(5, 6, 14, 0.78);
+  image-rendering: pixelated;
+}
+
+.snake-snakebody-block {
+  border-radius: 0;
+  image-rendering: pixelated;
+}
+
+.snake-snakebody-alive {
+  background: #67e8c1 !important;
+  border: 2px solid #d0fff2;
+  box-shadow: 3px 3px 0 rgba(22, 75, 69, 0.8);
+}
+
+#snake-snakehead-alive::before,
+#snake-snakehead-alive::after {
+  position: absolute;
+  top: 5px;
+  width: 4px;
+  height: 4px;
+  background: #302459;
+  content: "";
+}
+
+#snake-snakehead-alive::before {
+  left: 3px;
+}
+
+#snake-snakehead-alive::after {
+  left: 11px;
+}
+
+.snake-food-block {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+}
+
+.snake-food-block::before,
+.snake-food-block::after {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  content: "";
+  image-rendering: pixelated;
+}
+
+.snake-food-block::before {
+  top: 8px;
+  left: 8px;
+  background: #ff758f;
+  box-shadow:
+    -4px 0 #ff758f,
+    4px 0 #ff758f,
+    -8px 4px #ff758f,
+    -4px 4px #ffb0bf,
+    0 4px #ff758f,
+    4px 4px #ff758f,
+    -4px 8px #ff758f,
+    0 8px #ff758f,
+    4px 8px #ff758f,
+    0 12px #ec5576;
+}
+
+.snake-food-block::after {
+  top: 0;
+  left: 8px;
+  background: #b7f28a;
+  box-shadow:
+    4px 0 #b7f28a,
+    -4px 4px #b7f28a,
+    0 4px #78ce83;
+}
+
+.snake-welcome-dialog.tui-window,
+.snake-try-again-dialog.tui-window,
+.snake-win-dialog.tui-window,
+.snake-pause-screen.tui-window {
+  border: 2px solid #a599ff;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 4px #211d40,
+    8px 8px 0 rgba(5, 6, 14, 0.86);
+}
+
+.snake-dialog-controls select,
+.snake-dialog-controls button,
+.snake-welcome-dialog > button,
+.snake-try-again-dialog > button,
+.snake-win-dialog > button {
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(5, 6, 14, 0.8);
+}
+
+.snake-welcome-dialog > button,
+.snake-try-again-dialog > button,
+.snake-win-dialog > button {
+  transition: none;
+}
+
+.snake-welcome-dialog > button:hover,
+.snake-try-again-dialog > button:hover,
+.snake-win-dialog > button:hover {
+  transform: none;
+  box-shadow: 3px 3px 0 rgba(5, 6, 14, 0.8);
+  filter: brightness(1.12);
+}
+
+.snake-panel-component,
+#mode-wrapper {
+  letter-spacing: 0.04em;
+}
+
+.snake-gamepad button {
+  border-radius: 0;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
+
+.snake-welcome-dialog.tui-window,
+.snake-try-again-dialog.tui-window,
+.snake-win-dialog.tui-window,
+.snake-pause-screen.tui-window {
+  border-color: rgba(181, 165, 255, 0.58);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.55),
+    0 0 36px rgba(165, 153, 255, 0.15);
+}

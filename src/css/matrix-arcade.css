@@ -1,0 +1,109 @@
+@import url("./afiqanuwar-snake.css");
+
+:root {
+  --arcade-bg: #07110d;
+  --arcade-panel: #111d19;
+  --arcade-grid: rgba(91, 255, 146, 0.13);
+  --arcade-text: #e6fff0;
+  --arcade-muted: #9dc9ad;
+  --arcade-cyan: #7dff9f;
+  --arcade-green: #4df58b;
+  --arcade-pink: #d7ff70;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(35, 155, 91, 0.24), transparent 58%),
+    var(--arcade-bg);
+}
+
+.snake-playing-field {
+  border-color: #3a9d65;
+  border-radius: 8px;
+  background-color: #050d09;
+  background-image:
+    linear-gradient(rgba(91, 255, 146, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 255, 146, 0.11) 1px, transparent 1px),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 17px,
+      rgba(91, 255, 146, 0.04) 18px,
+      transparent 19px
+    );
+  background-size: 20px 20px, 20px 20px, 100% 100%;
+  box-shadow:
+    0 0 0 5px rgba(11, 34, 22, 0.8),
+    0 0 38px rgba(77, 245, 139, 0.17),
+    inset 0 0 32px rgba(27, 105, 61, 0.32);
+}
+
+.snake-snakebody-alive {
+  background: linear-gradient(135deg, #c8ffd7, #24df73) !important;
+  border: 2px solid #d5ffe2;
+  border-radius: 6px;
+  box-shadow: 0 0 12px rgba(77, 245, 139, 0.62);
+}
+
+#snake-snakehead-alive {
+  background-image: none !important;
+  background-color: #24df73 !important;
+}
+
+#snake-snakehead-alive::before,
+#snake-snakehead-alive::after {
+  background: #083319;
+}
+
+.snake-food-block {
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: url("./images/matrix-potion32.png") !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 20px 20px;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+}
+
+.snake-food-block::before,
+.snake-food-block::after {
+  content: none;
+  display: none;
+}
+
+.snake-welcome-dialog.tui-window,
+.snake-try-again-dialog.tui-window,
+.snake-win-dialog.tui-window,
+.snake-pause-screen.tui-window {
+  border-color: rgba(125, 255, 159, 0.62);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.55),
+    0 0 38px rgba(77, 245, 139, 0.16);
+}
+
+.snake-welcome-dialog strong {
+  color: #d7ff70;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snake-playing-field {
+    animation: matrix-flicker 5s infinite;
+  }
+}
+
+@keyframes matrix-flicker {
+  0%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+
+  97% {
+    opacity: 0.94;
+  }
+
+  98% {
+    opacity: 0.98;
+  }
+}

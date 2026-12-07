@@ -46,6 +46,39 @@ const BOARD_READY = 1;
 const BOARD_IN_PLAY = 2;
 
 const HIGH_SCORE_KEY = "jsSnakeHighScore";
+let memoryHighScore = 0;
+let didWarnStorageUnavailable = false;
+
+function getHighScore() {
+  try {
+    const storedScore = window.localStorage.getItem(HIGH_SCORE_KEY);
+    return storedScore === null ? memoryHighScore : Number(storedScore) || 0;
+  } catch (error) {
+    if (!didWarnStorageUnavailable) {
+      console.warn(
+        "High-score storage is unavailable; the score will only last for this page.",
+        error,
+      );
+      didWarnStorageUnavailable = true;
+    }
+    return memoryHighScore;
+  }
+}
+
+function setHighScore(score) {
+  memoryHighScore = score;
+  try {
+    window.localStorage.setItem(HIGH_SCORE_KEY, score);
+  } catch (error) {
+    if (!didWarnStorageUnavailable) {
+      console.warn(
+        "High-score storage is unavailable; the score will only last for this page.",
+        error,
+      );
+      didWarnStorageUnavailable = true;
+    }
+  }
+}
 
 /**
  * @method addEventListener
@@ -203,9 +236,6 @@ SNAKE.Snake =
       if (!config || !config.playingBoard) {
         return;
       }
-      if (localStorage[HIGH_SCORE_KEY] === undefined)
-        localStorage.setItem(HIGH_SCORE_KEY, 0);
-
       // ----- private variables -----
 
       const me = this;
@@ -224,6 +254,22 @@ SNAKE.Snake =
         isPaused = false;
 
       const modeDropdown = document.getElementById("selectMode");
+      function shouldWrapAtEdges() {
+        const selectedMode =
+          modeDropdown && modeDropdown.options[modeDropdown.selectedIndex];
+        return selectedMode && selectedMode.getAttribute("data-wrap") === "true";
+      }
+
+      function wrapCoordinate(position, gridSize) {
+        if (position <= 0) {
+          return gridSize - 2;
+        }
+        if (position >= gridSize - 1) {
+          return 1;
+        }
+        return position;
+      }
+
       if (modeDropdown) {
         modeDropdown.addEventListener("change", function (evt) {
           evt = evt || {};
@@ -309,9 +355,9 @@ SNAKE.Snake =
       }
       
       function recordScore(onDone) {
-        const highScore = localStorage[HIGH_SCORE_KEY];
+        const highScore = getHighScore();
         if (me.snakeLength > highScore) {
-          localStorage.setItem(HIGH_SCORE_KEY, me.snakeLength);
+          setHighScore(me.snakeLength);
           SNAKE.showAlert(
             "Congratulations! You have beaten your previous high score, which was " +
               highScore +
@@ -358,6 +404,30 @@ SNAKE.Snake =
           currentDirection = direction;
           isFirstGameMove = false;
         }
+      };
+
+      me.reverseForCollision = function (direction) {
+        const oldHead = me.snakeHead;
+        const oldTail = me.snakeTail;
+        let segment = oldHead;
+        do {
+          const next = segment.next;
+          const previous = segment.prev;
+          segment.next = previous;
+          segment.prev = next;
+          segment = next;
+        } while (segment !== oldHead);
+
+        me.snakeHead = oldTail;
+        me.snakeTail = oldHead;
+        if (me.snakeHead !== oldHead) {
+          me.snakeHead.elm.id = "snake-snakehead-alive";
+          oldHead.elm.id = "";
+        }
+        lastMove = (direction + 2) % 4;
+        currentDirection = lastMove;
+        preMove = MOVE_NONE;
+        isFirstGameMove = false;
       };
 
       /**
@@ -419,11 +489,40 @@ SNAKE.Snake =
           });
         }
 
+        const moveDirection =
+          currentDirection !== MOVE_NONE ? currentDirection : lastMove;
+        let nextRow = oldHead.row + rowShift[moveDirection];
+        let nextColumn = oldHead.col + columnShift[moveDirection];
+        if (shouldWrapAtEdges()) {
+          nextColumn = wrapCoordinate(nextColumn, grid[0].length);
+          nextRow = wrapCoordinate(nextRow, grid.length);
+        }
+
+        if (grid[nextRow][nextColumn] === playingBoard.getRivalGridValue()) {
+          const collisionResult = playingBoard.handleRivalCollision(
+            nextRow,
+            nextColumn,
+            rowShift[moveDirection],
+            columnShift[moveDirection],
+            moveDirection,
+          );
+          if (collisionResult === "bounce") {
+            setTimeout(function () {
+              me.go();
+            }, snakeSpeed);
+            return;
+          }
+          if (collisionResult !== "advance") {
+            me.handleDeath();
+            return;
+          }
+        }
+
         me.snakeTail = newHead.prev;
         me.snakeHead = newHead;
 
         // clear the old board position
-        if (grid[newHead.row] && grid[newHead.row][newHead.col]) {
+        if (grid[newHead.row] && grid[newHead.row][newHead.col] === 1) {
           grid[newHead.row][newHead.col] = 0;
         }
 
@@ -438,6 +537,11 @@ SNAKE.Snake =
 
         newHead.col = oldHead.col + columnShift[lastMove];
         newHead.row = oldHead.row + rowShift[lastMove];
+
+        if (shouldWrapAtEdges()) {
+          newHead.col = wrapCoordinate(newHead.col, grid[0].length);
+          newHead.row = wrapCoordinate(newHead.row, grid.length);
+        }
 
         if (!newHead.elmStyle) {
           newHead.elmStyle = newHead.elm.style;
@@ -463,7 +567,7 @@ SNAKE.Snake =
           grid[newHead.row][newHead.col] === playingBoard.getGridFoodValue()
         ) {
           grid[newHead.row][newHead.col] = 1;
-          if (!me.eatFood()) {
+          if (!me.eatFood(newHead.row, newHead.col)) {
             me.handleWin();
             return;
           }
@@ -479,7 +583,7 @@ SNAKE.Snake =
        * @return {bool} Whether a new food was able to spawn (true)
        *   or not (false) after the snake eats food.
        */
-      me.eatFood = function () {
+      me.eatFood = function (row, column) {
         if (blockPool.length <= growthIncr) {
           createBlocks(growthIncr * 2);
         }
@@ -502,7 +606,7 @@ SNAKE.Snake =
         me.snakeTail.next = me.snakeHead;
         me.snakeHead.prev = me.snakeTail;
 
-        if (!playingBoard.foodEaten()) {
+        if (!playingBoard.foodEaten(row, column)) {
           return false;
         }
 
@@ -671,6 +775,23 @@ SNAKE.Food =
        */
       me.getFoodElement = function () {
         return elmFood;
+      };
+      me.isAt = function (row, column) {
+        return fRow === row && fColumn === column;
+      };
+      me.getPosition = function () {
+        return { row: fRow, column: fColumn };
+      };
+      me.remove = function () {
+        if (
+          playingBoard.grid[fRow] &&
+          playingBoard.grid[fRow][fColumn] === playingBoard.getGridFoodValue()
+        ) {
+          playingBoard.grid[fRow][fColumn] = 0;
+        }
+        if (elmFood.parentNode) {
+          elmFood.parentNode.removeChild(elmFood);
+        }
       };
 
       /**
@@ -848,11 +969,14 @@ SNAKE.Board =
       }
 
       let myFood,
+        myFoods = [],
         mySnake,
         boardState = BOARD_READY, // 0: in active, 1: awaiting game start, 2: playing game
         myKeyListener,
         myWindowListener,
-        isPaused = false; //note: both the board and the snake can be paused
+        isPaused = false,
+        enemyWorms = [],
+        enemyTimer = null; //note: both the board and the snake can be paused
 
       // Board components
       let elmContainer,
@@ -879,6 +1003,526 @@ SNAKE.Board =
 
       function getStartCol() {
         return config.startCol || 2;
+      }
+
+      function getSelectedModeOption() {
+        const modeDropdown = document.getElementById("selectMode");
+        return modeDropdown && modeDropdown.options[modeDropdown.selectedIndex];
+      }
+
+      function getConfiguredCount(attribute, fallback) {
+        const modeOption = getSelectedModeOption();
+        const count = modeOption && parseInt(modeOption.getAttribute(attribute), 10);
+        return Number.isInteger(count) && count > 0 ? count : fallback;
+      }
+
+      function syncFoodCount() {
+        const desiredCount = getConfiguredCount("data-fruits", 1);
+        while (myFoods.length < desiredCount) {
+          const food = new SNAKE.Food({ playingBoard: me });
+          myFoods.push(food);
+          if (me.grid.length && !food.randomlyPlaceFood()) {
+            food.remove();
+            myFoods.pop();
+            console.warn("Not enough free space to add another fruit.");
+            break;
+          }
+        }
+        while (myFoods.length > desiredCount) {
+          myFoods.pop().remove();
+        }
+        myFood = myFoods[0];
+      }
+
+      const RIVAL_GRID_VALUE = 2;
+      const RIVAL_MOVE_DELAY = 280;
+      const RIVAL_WORM_LENGTH = 3;
+      const RIVAL_DIRECTIONS = [
+        { row: -1, column: 0 },
+        { row: 0, column: 1 },
+        { row: 1, column: 0 },
+        { row: 0, column: -1 },
+      ];
+
+      function stopEnemyWorms() {
+        if (enemyTimer !== null) {
+          window.clearInterval(enemyTimer);
+          enemyTimer = null;
+        }
+        enemyWorms.forEach(function (worm) {
+          worm.segments.forEach(function (segment) {
+            if (
+              me.grid[segment.row] &&
+              me.grid[segment.row][segment.column] === RIVAL_GRID_VALUE
+            ) {
+              me.grid[segment.row][segment.column] = 0;
+            }
+            if (segment.element.parentNode) {
+              segment.element.parentNode.removeChild(segment.element);
+            }
+          });
+        });
+        enemyWorms = [];
+      }
+
+      function createEnemyElement(wormIndex, row, column, isHead) {
+        const element = document.createElement("div");
+        element.className =
+          "snake-rival-worm snake-rival-worm-" +
+          wormIndex +
+          (isHead ? " snake-rival-worm-head" : " snake-rival-worm-body");
+        element.setAttribute("data-worm-index", wormIndex);
+        element.setAttribute("aria-hidden", "true");
+        element.style.width = me.getBlockWidth() + "px";
+        element.style.height = me.getBlockHeight() + "px";
+        element.style.left = column * me.getBlockWidth() + "px";
+        element.style.top = row * me.getBlockHeight() + "px";
+        element.style.zIndex = "5";
+        elmContainer.appendChild(element);
+        return element;
+      }
+
+      function findEnemySpawn(wormLength) {
+        const length = wormLength || RIVAL_WORM_LENGTH;
+        const rows = me.grid.length;
+        const columns = me.grid[0].length;
+        if (rows < length + 2 || columns < length + 2) {
+          return null;
+        }
+
+        const playerHead = mySnake.snakeHead;
+        const attempts = rows * columns * 3;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          const row = 1 + Math.floor(Math.random() * (rows - 2));
+          const column =
+            length + Math.floor(Math.random() * (columns - length - 1));
+          const positions = [];
+          for (let segmentIndex = 0; segmentIndex < length; segmentIndex++) {
+            positions.push({ row: row, column: column - segmentIndex });
+          }
+          const distance =
+            Math.abs(row - playerHead.row) +
+            Math.abs(column - playerHead.col);
+          if (
+            distance >= 8 &&
+            positions.every(function (position) {
+              return me.grid[position.row][position.column] === 0;
+            })
+          ) {
+            return positions;
+          }
+        }
+        return null;
+      }
+
+      function startEnemyWorms(existingLengths) {
+        stopEnemyWorms();
+        const desiredCount = getConfiguredCount("data-enemies", 0);
+        if (desiredCount === 0) {
+          return;
+        }
+
+        for (let wormIndex = 0; wormIndex < desiredCount; wormIndex++) {
+          const wormLength =
+            existingLengths && existingLengths[wormIndex]
+              ? existingLengths[wormIndex]
+              : RIVAL_WORM_LENGTH;
+          const spawn = findEnemySpawn(wormLength);
+          if (!spawn) {
+            console.warn("Could not place all Hard-mode rival worms.");
+            break;
+          }
+          const worm = { segments: [] };
+          spawn.forEach(function (position, segmentIndex) {
+            const element = createEnemyElement(
+              wormIndex,
+              position.row,
+              position.column,
+              segmentIndex === 0,
+            );
+            me.grid[position.row][position.column] = RIVAL_GRID_VALUE;
+            worm.segments.push({
+              row: position.row,
+              column: position.column,
+              element: element,
+            });
+          });
+          enemyWorms.push(worm);
+        }
+
+        if (enemyWorms.length > 0) {
+          enemyTimer = window.setInterval(updateEnemyWorms, RIVAL_MOVE_DELAY);
+        }
+      }
+
+      function findEnemyStep(worm) {
+        const head = worm.segments[0];
+        const tail = worm.segments[worm.segments.length - 1];
+        const foodTargets = new Set(
+          myFoods.map(function (food) {
+            const position = food.getPosition();
+            return position.row + ":" + position.column;
+          }),
+        );
+        const queue = [{ row: head.row, column: head.column, firstStep: null }];
+        const visited = new Set([head.row + ":" + head.column]);
+        let queueIndex = 0;
+
+        while (queueIndex < queue.length) {
+          const current = queue[queueIndex++];
+          const currentKey = current.row + ":" + current.column;
+          if (current.firstStep && foodTargets.has(currentKey)) {
+            return current.firstStep;
+          }
+
+          RIVAL_DIRECTIONS.forEach(function (direction) {
+            const row = current.row + direction.row;
+            const column = current.column + direction.column;
+            if (
+              row <= 0 ||
+              row >= me.grid.length - 1 ||
+              column <= 0 ||
+              column >= me.grid[0].length - 1
+            ) {
+              return;
+            }
+            const key = row + ":" + column;
+            if (visited.has(key)) {
+              return;
+            }
+            const cell = me.grid[row][column];
+            const isTail = row === tail.row && column === tail.column;
+            if (
+              cell !== 0 &&
+              cell !== me.getGridFoodValue() &&
+              !isTail
+            ) {
+              return;
+            }
+            visited.add(key);
+            queue.push({
+              row: row,
+              column: column,
+              firstStep:
+                current.firstStep || { row: row, column: column },
+            });
+          });
+        }
+        return null;
+      }
+
+      function moveEnemyWorm(worm) {
+        const nextStep = findEnemyStep(worm);
+        if (!nextStep) {
+          return;
+        }
+        const eatsFood =
+          me.grid[nextStep.row][nextStep.column] === me.getGridFoodValue();
+        const eatenFood = eatsFood
+          ? myFoods.find(function (food) {
+              return food.isAt(nextStep.row, nextStep.column);
+            })
+          : null;
+
+        if (eatsFood && !eatenFood) {
+          console.error("Rival worm found an untracked fruit cell.");
+          return;
+        }
+
+        if (!eatsFood) {
+          const tail = worm.segments.pop();
+          me.grid[tail.row][tail.column] = 0;
+          tail.element.parentNode.removeChild(tail.element);
+        }
+
+        worm.segments[0].element.className =
+          worm.segments[0].element.className.replace(
+            "snake-rival-worm-head",
+            "snake-rival-worm-body",
+          );
+        const newHead = {
+          row: nextStep.row,
+          column: nextStep.column,
+          element: createEnemyElement(
+            parseInt(worm.segments[0].element.getAttribute("data-worm-index"), 10),
+            nextStep.row,
+            nextStep.column,
+            true,
+          ),
+        };
+        worm.segments.unshift(newHead);
+        me.grid[nextStep.row][nextStep.column] = RIVAL_GRID_VALUE;
+
+        if (eatsFood && !eatenFood.randomlyPlaceFood()) {
+          eatenFood.remove();
+          myFoods.splice(myFoods.indexOf(eatenFood), 1);
+          myFood = myFoods[0];
+          me.handleDeath();
+        }
+      }
+
+      function updateEnemyWorms() {
+        if (boardState !== BOARD_IN_PLAY || isPaused) {
+          return;
+        }
+        for (
+          let wormIndex = 0;
+          wormIndex < enemyWorms.length && boardState === BOARD_IN_PLAY;
+          wormIndex++
+        ) {
+          moveEnemyWorm(enemyWorms[wormIndex]);
+        }
+      }
+
+      function cellKey(row, column) {
+        return row + ":" + column;
+      }
+
+      function getSnakeSegments() {
+        const segments = [];
+        let segment = mySnake.snakeHead;
+        do {
+          segments.push(segment);
+          segment = segment.next;
+        } while (segment !== mySnake.snakeHead);
+        return segments;
+      }
+
+      function getSnakePositions() {
+        return getSnakeSegments().map(function (segment) {
+          return { row: segment.row, column: segment.col };
+        });
+      }
+
+      function getCellSet(positions) {
+        return new Set(
+          positions.map(function (position) {
+            return cellKey(position.row, position.column);
+          }),
+        );
+      }
+
+      function getTranslatedPositions(positions, rowDelta, columnDelta, distance) {
+        return positions.map(function (position) {
+          return {
+            row: position.row + rowDelta * distance,
+            column: position.column + columnDelta * distance,
+          };
+        });
+      }
+
+      function canTranslatePositions(
+        positions,
+        rowDelta,
+        columnDelta,
+        distance,
+        ownCells,
+        allowedCells,
+      ) {
+        return getTranslatedPositions(
+          positions,
+          rowDelta,
+          columnDelta,
+          distance,
+        ).every(function (position) {
+          if (
+            position.row <= 0 ||
+            position.row >= me.grid.length - 1 ||
+            position.column <= 0 ||
+            position.column >= me.grid[0].length - 1
+          ) {
+            return false;
+          }
+          const key = cellKey(position.row, position.column);
+          return (
+            me.grid[position.row][position.column] === 0 ||
+            ownCells.has(key) ||
+            allowedCells.has(key)
+          );
+        });
+      }
+
+      function getTranslationDistance(
+        positions,
+        rowDelta,
+        columnDelta,
+        ownCells,
+        allowedCells,
+      ) {
+        let distance = 0;
+        for (let candidate = 1; candidate <= 3; candidate++) {
+          if (
+            !canTranslatePositions(
+              positions,
+              rowDelta,
+              columnDelta,
+              candidate,
+              ownCells,
+              allowedCells,
+            )
+          ) {
+            break;
+          }
+          distance = candidate;
+        }
+        return distance;
+      }
+
+      function moveWormBy(worm, rowDelta, columnDelta, distance) {
+        worm.segments.forEach(function (segment) {
+          if (me.grid[segment.row][segment.column] === RIVAL_GRID_VALUE) {
+            me.grid[segment.row][segment.column] = 0;
+          }
+        });
+        worm.segments.forEach(function (segment) {
+          segment.row += rowDelta * distance;
+          segment.column += columnDelta * distance;
+          segment.element.style.top = segment.row * me.getBlockHeight() + "px";
+          segment.element.style.left =
+            segment.column * me.getBlockWidth() + "px";
+        });
+        worm.segments.forEach(function (segment) {
+          me.grid[segment.row][segment.column] = RIVAL_GRID_VALUE;
+        });
+      }
+
+      function moveSnakeBy(rowDelta, columnDelta, distance) {
+        const segments = getSnakeSegments();
+        segments.forEach(function (segment) {
+          if (me.grid[segment.row][segment.col] === 1) {
+            me.grid[segment.row][segment.col] = 0;
+          }
+        });
+        segments.forEach(function (segment) {
+          segment.row += rowDelta * distance;
+          segment.col += columnDelta * distance;
+          segment.elmStyle.top = segment.row * me.getBlockHeight() + "px";
+          segment.elmStyle.left = segment.col * me.getBlockWidth() + "px";
+        });
+        segments.forEach(function (segment) {
+          me.grid[segment.row][segment.col] = 1;
+        });
+      }
+
+      function positionsOverlap(first, second) {
+        const firstCells = getCellSet(first);
+        return second.some(function (position) {
+          return firstCells.has(cellKey(position.row, position.column));
+        });
+      }
+
+      function resolveRivalCollision(
+        row,
+        column,
+        rowDelta,
+        columnDelta,
+        direction,
+      ) {
+        const worm = enemyWorms.find(function (candidate) {
+          return candidate.segments.some(function (segment) {
+            return segment.row === row && segment.column === column;
+          });
+        });
+        if (!worm) {
+          return "blocked";
+        }
+
+        const snakePositions = getSnakePositions();
+        const wormPositions = worm.segments.map(function (segment) {
+          return { row: segment.row, column: segment.column };
+        });
+        const snakeCells = getCellSet(snakePositions);
+        const wormCells = getCellSet(wormPositions);
+
+        if (mySnake.snakeLength > worm.segments.length) {
+          const tail = mySnake.snakeTail;
+          const vacatedTail = new Set([cellKey(tail.row, tail.col)]);
+          let distance = getTranslationDistance(
+            wormPositions,
+            rowDelta,
+            columnDelta,
+            wormCells,
+            vacatedTail,
+          );
+          while (distance > 0) {
+            const pushedWorm = getTranslatedPositions(
+              wormPositions,
+              rowDelta,
+              columnDelta,
+              distance,
+            );
+            if (!getCellSet(pushedWorm).has(cellKey(row, column))) {
+              break;
+            }
+            distance--;
+          }
+          if (distance === 0) {
+            return "blocked";
+          }
+          moveWormBy(worm, rowDelta, columnDelta, distance);
+          return "advance";
+        }
+
+        if (mySnake.snakeLength < worm.segments.length) {
+          const distance = getTranslationDistance(
+            snakePositions,
+            -rowDelta,
+            -columnDelta,
+            snakeCells,
+            new Set(),
+          );
+          if (distance === 0) {
+            return "blocked";
+          }
+          moveSnakeBy(-rowDelta, -columnDelta, distance);
+          mySnake.reverseForCollision(direction);
+          return "bounce";
+        }
+
+        let distance = 0;
+        for (let candidate = 1; candidate <= 3; candidate++) {
+          const pushedSnake = getTranslatedPositions(
+            snakePositions,
+            -rowDelta,
+            -columnDelta,
+            candidate,
+          );
+          const pushedWorm = getTranslatedPositions(
+            wormPositions,
+            rowDelta,
+            columnDelta,
+            candidate,
+          );
+          if (
+            !canTranslatePositions(
+              snakePositions,
+              -rowDelta,
+              -columnDelta,
+              candidate,
+              snakeCells,
+              wormCells,
+            ) ||
+            !canTranslatePositions(
+              wormPositions,
+              rowDelta,
+              columnDelta,
+              candidate,
+              wormCells,
+              snakeCells,
+            ) ||
+            positionsOverlap(pushedSnake, pushedWorm)
+          ) {
+            break;
+          }
+          distance = candidate;
+        }
+        if (distance === 0) {
+          return "blocked";
+        }
+        moveWormBy(worm, rowDelta, columnDelta, distance);
+        moveSnakeBy(-rowDelta, -columnDelta, distance);
+        mySnake.reverseForCollision(direction);
+        return "bounce";
       }
 
       function createBoardElements() {
@@ -919,7 +1563,7 @@ SNAKE.Board =
         elmHighscorePanel.style.paddingRight = "0px";
         elmHighscorePanel.style.textAlign = "right";
         elmHighscorePanel.innerHTML =
-          "Highscore: " + (localStorage[HIGH_SCORE_KEY] || 0);
+          "Highscore: " + getHighScore();
 
         // stacked links shown under the highscore in the compact
         // (mobile/on-screen-controls) layout; replaces the about panel
@@ -979,6 +1623,7 @@ SNAKE.Board =
           moveSnakeWithAI: config.moveSnakeWithAI,
         });
         myFood = new SNAKE.Food({ playingBoard: me });
+        myFoods = [myFood];
 
         if (elmWelcome) {
           elmWelcome.style.zIndex = 1000;
@@ -1022,8 +1667,8 @@ SNAKE.Board =
           fullScreenText = "On Windows, press F11 to play in Full Screen mode.";
         }
         welcomeTxt.innerHTML = isTouchDevice
-          ? "JavaScript Snake<p></p>Use the <strong>on-screen game pad</strong> to play the game.<p></p>"
-          : "JavaScript Snake<p></p>Use the <strong>arrow keys</strong> on your keyboard to play the game. " +
+          ? "NEON SNAKES<p></p>Use the <strong>on-screen game pad</strong> to steer. Eat the glowing food and avoid your tail.<p></p><p>Easy and Normal wrap at the edges. Hard has walls, three fruits, and one rival worm. The longer snake pushes the shorter back up to three spaces.</p>"
+          : "NEON SNAKES<p></p>Use the <strong>arrow keys or WASD</strong> to steer. Press <strong>Space</strong> to pause. Eat the glowing food and avoid your tail.<p></p><p>Easy and Normal wrap at the edges. Hard has walls, three fruits, and one rival worm. The longer snake pushes the shorter back up to three spaces.</p>" +
             fullScreenText +
             "<p></p>";
         const welcomeStart = document.createElement("button");
@@ -1063,7 +1708,7 @@ SNAKE.Board =
         tmpElm.className = elmClassName + " tui-window tui-border-double";
 
         const gameEndTxt = document.createElement("div");
-        gameEndTxt.innerHTML = "JavaScript Snake<p></p>" + message + "<p></p>";
+        gameEndTxt.innerHTML = "NEON SNAKES<p></p>" + message + "<p></p>";
         const gameEndStart = document.createElement("button");
         gameEndStart.className = "tui-button";
         gameEndStart.appendChild(document.createTextNode("Play Again?"));
@@ -1111,7 +1756,11 @@ SNAKE.Board =
       function handleEndCondition(elmDialog) {
         const index = Math.max(
           getNextHighestZIndex(mySnake.snakeBody),
-          getNextHighestZIndex({ tmp: { elm: myFood.getFoodElement() } }),
+          getNextHighestZIndex(
+            myFoods.map(function (food) {
+              return { elm: food.getFoodElement() };
+            }),
+          ),
         );
         if (elmDialog) {
           attachDialogControls(elmDialog);
@@ -1193,6 +1842,11 @@ SNAKE.Board =
        */
       me.setBoardState = function (state) {
         boardState = state;
+        if (state === BOARD_IN_PLAY) {
+          startEnemyWorms();
+        } else {
+          stopEnemyWorms();
+        }
       };
       /**
        * @method getGridFoodValue
@@ -1200,6 +1854,24 @@ SNAKE.Board =
        */
       me.getGridFoodValue = function () {
         return GRID_FOOD_VALUE;
+      };
+      me.getRivalGridValue = function () {
+        return RIVAL_GRID_VALUE;
+      };
+      me.handleRivalCollision = function (
+        row,
+        column,
+        rowDelta,
+        columnDelta,
+        direction,
+      ) {
+        return resolveRivalCollision(
+          row,
+          column,
+          rowDelta,
+          columnDelta,
+          direction,
+        );
       };
       /**
        * @method getPlayingFieldElement
@@ -1365,6 +2037,16 @@ SNAKE.Board =
           }
         }
 
+        const isGameInPlay = me.getBoardState() === BOARD_IN_PLAY;
+        const existingWormLengths = isGameInPlay
+          ? enemyWorms.map(function (worm) {
+              return worm.segments.length;
+            })
+          : null;
+        if (isGameInPlay) {
+          stopEnemyWorms();
+        }
+
         me.grid = [];
         const numBoardCols = fWidth / me.getBlockWidth() + 2;
         const numBoardRows = fHeight / me.getBlockHeight() + 2;
@@ -1385,10 +2067,27 @@ SNAKE.Board =
           }
         }
 
-        myFood.randomlyPlaceFood();
-        config.onLengthUpdate(1);
-        
-        if (me.getBoardState() === BOARD_IN_PLAY) {
+        if (isGameInPlay) {
+          getSnakeSegments().forEach(function (segment) {
+            if (
+              me.grid[segment.row] &&
+              me.grid[segment.row][segment.col] === 0
+            ) {
+              me.grid[segment.row][segment.col] = 1;
+            }
+          });
+        }
+
+        syncFoodCount();
+        myFoods.forEach(function (food) {
+          food.randomlyPlaceFood();
+        });
+        const currentLength = isGameInPlay ? mySnake.snakeLength : 1;
+        config.onLengthUpdate(currentLength);
+        elmLengthPanel.innerHTML = "Length: " + currentLength;
+
+        if (isGameInPlay) {
+          startEnemyWorms(existingWormLengths);
           return;
         }
         if (myKeyListener) {
@@ -1507,13 +2206,20 @@ SNAKE.Board =
        * @return {bool} Whether a new food was able to spawn (true)
        *   or not (false) after the snake eats food.
        */
-      me.foodEaten = function () {
+      me.foodEaten = function (row, column) {
         config.onLengthUpdate(mySnake.snakeLength);
         elmLengthPanel.innerHTML = "Length: " + mySnake.snakeLength;
-        if (mySnake.snakeLength > localStorage[HIGH_SCORE_KEY]) {
+        if (mySnake.snakeLength > getHighScore()) {
           elmHighscorePanel.innerHTML = "Highscore: " + mySnake.snakeLength;
         }
-        if (!myFood.randomlyPlaceFood()) {
+        const eatenFood = myFoods.find(function (food) {
+          return food.isAt(row, column);
+        });
+        if (!eatenFood) {
+          console.error("Snake reached an untracked fruit cell.");
+          return false;
+        }
+        if (!eatenFood.randomlyPlaceFood()) {
           return false;
         }
         return true;
@@ -1586,6 +2292,15 @@ SNAKE.Board =
 
       if (config.boardContainer) {
         me.setBoardContainer(config.boardContainer);
+      }
+
+      const modeDropdown = document.getElementById("selectMode");
+      if (modeDropdown) {
+        modeDropdown.addEventListener("change", function () {
+          if (boardState !== BOARD_IN_PLAY) {
+            syncFoodCount();
+          }
+        });
       }
 
       const reloadGame = function () {
