@@ -981,10 +981,8 @@ SNAKE.Board =
       // Board components
       let elmContainer,
         elmPlayingField,
-        elmAboutPanel,
         elmLengthPanel,
         elmHighscorePanel,
-        elmMobileLinksPanel,
         elmWelcome,
         elmTryAgain,
         elmWin,
@@ -1545,11 +1543,6 @@ SNAKE.Board =
         elmPauseScreen.innerHTML =
           "<div style='padding:10px;'>[Paused]<p/>Press [space] to unpause.</div>";
 
-        elmAboutPanel = document.createElement("div");
-        elmAboutPanel.className = "snake-panel-component";
-        elmAboutPanel.innerHTML =
-          "<a href='http://patorjk.com/' class='snake-link'>patorjk.com</a> - <a href='https://github.com/patorjk/JavaScript-Snake' class='snake-link'>source code</a> - <a href='https://www.youtube.com/channel/UCpcCLm9y6CsjHUrCvJHYHUA' class='snake-link'>pat's youtube</a>";
-        
         elmLengthPanel = document.createElement("div");
         elmLengthPanel.className = "snake-panel-component";
         elmLengthPanel.style.paddingLeft = "0px";
@@ -1564,15 +1557,6 @@ SNAKE.Board =
         elmHighscorePanel.style.textAlign = "right";
         elmHighscorePanel.innerHTML =
           "Highscore: " + getHighScore();
-
-        // stacked links shown under the highscore in the compact
-        // (mobile/on-screen-controls) layout; replaces the about panel
-        elmMobileLinksPanel = document.createElement("div");
-        elmMobileLinksPanel.className = "snake-panel-component";
-        elmMobileLinksPanel.style.display = "none";
-        elmMobileLinksPanel.innerHTML =
-          "<a href='https://patorjk.com' class='snake-link'>patorjk.com</a><br/><br/>" +
-          "<a href='https://www.youtube.com/channel/UCpcCLm9y6CsjHUrCvJHYHUA' class='snake-link'>pat's youtube</a>";
 
         // if it's not AI, show the dialogs
         if (!config.moveSnakeWithAI) {
@@ -1603,10 +1587,8 @@ SNAKE.Board =
         elmPauseScreen.style.zIndex = 10000;
         elmContainer.appendChild(elmPauseScreen);
         elmContainer.appendChild(elmPlayingField);
-        elmContainer.appendChild(elmAboutPanel);
         elmContainer.appendChild(elmLengthPanel);
         elmContainer.appendChild(elmHighscorePanel);
-        elmContainer.appendChild(elmMobileLinksPanel);
 
         // nothing to attach if using AI
         if (!config.moveSnakeWithAI) {
@@ -1997,10 +1979,6 @@ SNAKE.Board =
           elmHighscorePanel.style.top = labelTop + 30 + "px";
           elmHighscorePanel.style.left = me.getBlockWidth() + "px";
           elmHighscorePanel.style.right = "auto";
-          elmMobileLinksPanel.style.top = labelTop + 60 + "px";
-          elmMobileLinksPanel.style.left = me.getBlockWidth() + "px";
-          elmMobileLinksPanel.style.display = "block";
-          elmAboutPanel.style.display = "none";
         } else {
           // the math for this will need to change depending on font size, padding, etc
           // assuming height of 18 (font size) + 16 (padding)
@@ -2011,12 +1989,6 @@ SNAKE.Board =
             Math.round((bottomPanelHeight - 34) / 2) +
             "px";
 
-          // wide enough for the links to stay on one line in the 18px DOS font
-          elmAboutPanel.style.top = pLabelTop;
-          elmAboutPanel.style.width = "560px";
-          elmAboutPanel.style.left =
-            Math.round(cWidth / 2) - Math.round(560 / 2) + "px";
-
           // flush with the left and right edges of the grid
           elmLengthPanel.style.top = pLabelTop;
           elmLengthPanel.style.left = me.getBlockWidth() + "px";
@@ -2026,15 +1998,6 @@ SNAKE.Board =
           elmHighscorePanel.style.left = "auto";
           elmHighscorePanel.style.right =
             cWidth - me.getBlockWidth() - fWidth + "px";
-
-          elmMobileLinksPanel.style.display = "none";
-
-          // if width is too narrow, hide the about panel
-          if (cWidth < 700) {
-            elmAboutPanel.style.display = "none";
-          } else {
-            elmAboutPanel.style.display = "block";
-          }
         }
 
         const isGameInPlay = me.getBoardState() === BOARD_IN_PLAY;
